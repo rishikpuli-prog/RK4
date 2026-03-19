@@ -1,0 +1,59 @@
+import math  # import math for exp() and log()
+
+# RK4 global error analysis for:
+# y' = 2xy,  y(1) = 1, exact solution y = e^(x^2 - 1)
+# We compare two step sizes (h and h/2) to verify O(h^4)
+
+def dydx(x, y):            # define the differential equation y' = 2xy
+    return 2 * x * y       # return slope at (x, y)
+
+def y_exact(x):            # define exact solution
+    return math.exp(x**2 - 1)  # e^(x^2 - 1)
+
+def rk4_error_table(x, y, h, xn):   # RK4 solver + table output
+    print(f"\nResults for h = {h}")  # label which step size is used
+    print(f"{'x':^10} {'yn':^14} {'exact':^14} {'error':^14}")  # table header
+    print("-" * 56)  # separator line
+
+    while x <= xn + 1e-12:   # loop until endpoint (small buffer for float error)
+        exact = y_exact(x)   # compute true value at current x
+        error = abs(exact - y)  # compute absolute error
+
+        print(f"{x:^10.4f} {y:^14.6f} {exact:^14.6f} {error:^14.6f}")  # print row
+
+        if x >= xn:          # stop once endpoint is reached
+            break
+
+        k1 = dydx(x, y)      # slope at beginning
+        k2 = dydx(x + h/2, y + h*k1/2)  # slope at midpoint (using k1)
+        k3 = dydx(x + h/2, y + h*k2/2)  # slope at midpoint (using k2)
+        k4 = dydx(x + h, y + h*k3)      # slope at endpoint
+
+        y = y + (h/6) * (k1 + 2*k2 + 2*k3 + k4)  # RK4 weighted update
+        x = x + h            # move to next x
+
+    return error             # return final (global) error at xn
+
+x0 = 1        # initial x value
+y0 = 1        # initial condition y(1) = 1
+xn = 1.5        # endpoint
+
+h1 = 0.0001     # first step size
+h2 = 0.00005    # second step size (half of h1)
+
+E1 = rk4_error_table(x0, y0, h1, xn)  # run RK4 with h1
+E2 = rk4_error_table(x0, y0, h2, xn)  # run RK4 with h2
+
+p = math.log(E1 / E2) / math.log(h1 / h2)  # estimate order p from error ratio
+
+print("\nGlobal Error Summary")  # print summary header
+print("-" * 56)  # separator
+print(f"{'h':^10} {'endpoint global error':^22}")  # column titles
+print("-" * 56)
+print(f"{h1:^10.4f} {E1:^22.12e}")  # error for h1
+print(f"{h2:^10.4f} {E2:^22.12e}")  # error for h2
+print("-" * 56)
+
+print(f"Error ratio E(h1)/E(h2) = {E1 / E2:.6f}")  # should be ~16
+print(f"Observed order p        = {p:.6f}")        # should be ~4
+print("Expected RK4 global error: O(h^4)")        # final conclusion
